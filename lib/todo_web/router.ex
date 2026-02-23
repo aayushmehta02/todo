@@ -1,7 +1,7 @@
 defmodule TodoWeb.Router do
   use TodoWeb, :router
 
-  import TodoWeb.UserAuth
+  # import TodoWeb.UserAuth
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -10,18 +10,22 @@ defmodule TodoWeb.Router do
     plug :put_root_layout, html: {TodoWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
-    plug :fetch_current_scope_for_user
+    plug TodoWeb.Plugs.FetchScope
   end
 
   pipeline :api do
     plug :accepts, ["json"]
   end
 
-  scope "/", TodoWeb do
-    pipe_through :browser
 
-    # live "/", Index
+  pipeline :potato do
+    plug TodoWeb.Plugs.RequireAuth
   end
+  # scope "/", TodoWeb do
+  #   pipe_through :browser
+
+  #   live "/", Index
+  # end
 
   # Other scopes may use custom stacks.
   # scope "/api", TodoWeb do
@@ -45,32 +49,51 @@ defmodule TodoWeb.Router do
     end
   end
 
+
+    scope "/", TodoWeb do
+      pipe_through :browser
+
+      live "/register", UserLive.Registration
+      live "/login", UserLive.Login
+
+      get "/session/:id", SessionController, :create
+    end
+
+    scope "/", TodoWeb do
+      pipe_through [:browser, :potato]
+
+      live "/", Index
+      delete "/logout", SessionController, :delete
+    end
+
+
   ## Authentication routes
 
-  scope "/", TodoWeb do
-    pipe_through [:browser, :require_authenticated_user]
+  # scope "/", TodoWeb do
+  #   pipe_through [:browser, :require_authenticated_user]
 
-    live_session :require_authenticated_user,
-      on_mount: [{TodoWeb.UserAuth, :require_authenticated}] do
-      live "/users/settings", UserLive.Settings, :edit
-      live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
-      live "/", Index
-    end
+  #   live_session :require_authenticated_user,
+  #     on_mount: [{TodoWeb.UserAuth, :require_authenticated}] do
+  #     live "/users/settings", UserLive.Settings, :edit
+  #     live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+  #     live "/", Index
+  #     # get  "/:@item_id", ItemDisplay, :show
+  #   end
 
-    post "/users/update-password", UserSessionController, :update_password
-  end
+  #   post "/users/update-password", UserSessionController, :update_password
+  # end
 
-  scope "/", TodoWeb do
-    pipe_through [:browser]
+  # scope "/", TodoWeb do
+  #   pipe_through [:browser]
 
-    live_session :current_user,
-      on_mount: [{TodoWeb.UserAuth, :mount_current_scope}] do
-      live "/users/register", UserLive.Registration, :new
-      live "/users/log-in", UserLive.Login, :new
-      live "/users/log-in/:token", UserLive.Confirmation, :new
-    end
+  #   live_session :current_user,
+  #     on_mount: [{TodoWeb.UserAuth, :mount_current_scope}] do
+  #     live "/users/register", UserLive.Registration, :new
+  #     live "/users/log-in", UserLive.Login, :new
+  #     live "/users/log-in/:token", UserLive.Confirmation, :new
+  #   end
 
-    post "/users/log-in", UserSessionController, :create
-    delete "/users/log-out", UserSessionController, :delete
-  end
+  #   post "/users/log-in", UserSessionController, :create
+  #   delete "/users/log-out", UserSessionController, :delete
+  # end
 end

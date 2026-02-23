@@ -1,15 +1,30 @@
 defmodule TodoWeb.Index do
   alias Todo.Items
   use TodoWeb, :live_view
+  alias Todo.Profiles
+  alias Todo.Profiles.Scope
 
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
+  profile =
+    if user_id = session["user_id"] do
+      Profiles.get_profile!(user_id)
+    end
+
+  scope = Scope.for_user(profile)
+
+  if scope do
     socket =
       socket
+      |> assign(current_scope: scope)
       |> assign(page: 1, per_page: 5, search: "", status: "all", is_liked: false)
       |> fetch_items()
 
     {:ok, socket}
+  else
+    {:ok, redirect(socket, to: "/login")}
   end
+end
+
 
   def handle_event("nav", %{"page" => page}, socket) do
     {:noreply,
@@ -46,6 +61,7 @@ defmodule TodoWeb.Index do
   end
 
   defp fetch_items(socket) do
+    dbg(socket)
     user_id = socket.assigns.current_scope.user.id
     page = socket.assigns.page
     per_page = socket.assigns.per_page
@@ -66,7 +82,7 @@ defmodule TodoWeb.Index do
       )
 
     grouped_tasks = Enum.group_by(items, & &1.parent_id)
-    dbg(grouped_tasks)
+    # dbg(grouped_tasks)
 
     count = Items.count_items(user_id, search: search, status: status_filter, is_liked: is_liked)
 
@@ -100,14 +116,6 @@ defmodule TodoWeb.Index do
     """
   end
 
-  # defp flatten(items, depth \\ 0) do
-  #   Enum.flat_map(items, fn item ->
-  #     children = if Ecto.assoc_loaded?(item.children), do: item.children, else: []
-  #     result = [{item, depth}] ++ flatten(children, depth + 1)
-  #     dbg(result)
-  #   end)
-  # end
-
   def render(assigns) do
     ~H"""
     <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
@@ -125,7 +133,13 @@ defmodule TodoWeb.Index do
           id="new-category"
           current_user={@current_scope.user}
         />
+      <.link href={~p"/add-category"}>
+        <button class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+          Add Category
+        </button>
+      </.link>
       </div>
+
 
       <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <.live_component
@@ -154,17 +168,8 @@ defmodule TodoWeb.Index do
         <table class="min-w-full divide-y divide-gray-300">
           <thead class="bg-gray-50">
             <tr>
-              <th
-                scope="col"
-                class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6 w-12"
-              >
-                <span class="sr-only">Select</span>
-              </th>
-              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
+             <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
                 Task
-              </th>
-              <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-6">
-                <span class="sr-only">Edit</span>
               </th>
             </tr>
           </thead>

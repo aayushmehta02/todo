@@ -1,109 +1,42 @@
 defmodule TodoWeb.UserLive.Registration do
   use TodoWeb, :live_view
 
-  alias Todo.Accounts
-  alias Todo.Accounts.User
+  alias Todo.Profiles
+  alias Todo.Profiles.Profile
 
-  @impl true
-  def render(assigns) do
-    ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="mx-auto max-w-sm">
-        <div class="text-center">
-          <.header>
-            Register for an account
-            <:subtitle>
-              Already registered?
-              <.link navigate={~p"/users/log-in"} class="font-semibold text-brand hover:underline">
-                Log in
-              </.link>
-              to your account now.
-            </:subtitle>
-          </.header>
-        </div>
-
-        <.form
-          for={@form}
-          id="registration_form"
-          phx-submit="save"
-          phx-change="validate"
-          action={~p"/users/log-in"}
-          phx-trigger-action={@trigger_submit}
-        >
-          <.input
-            field={@form[:email]}
-            type="email"
-            label="Email"
-            autocomplete="username"
-            required
-            phx-mounted={JS.focus()}
-          />
-
-          <.input
-            field={@form[:password]}
-            type="password"
-            label="Password"
-            autocomplete="new-password"
-            required
-          />
-
-          <.input
-            field={@form[:password_confirmation]}
-            type="password"
-            label="Confirm password"
-            autocomplete="new-password"
-            required
-          />
-          <.input
-            field={@form[:username]}
-            type="text"
-            label="Username"
-            autocomplete="username"
-            required
-          />
-          <.button phx-disable-with="Creating account..." class="btn btn-primary w-full">
-            Create an account
-          </.button>
-        </.form>
-      </div>
-    </Layouts.app>
-    """
+  def mount(_, session, socket) do
+    if session["user_id"] do
+      {:ok, redirect(socket, to: "/")}
+    else
+      changeset = Profiles.change_registration(%Profile{})
+      {:ok, assign_form(socket, changeset)}
+    end
   end
 
-  @impl true
-  def mount(_params, _session, %{assigns: %{current_scope: %{user: user}}} = socket)
-      when not is_nil(user) do
-    {:ok, redirect(socket, to: TodoWeb.UserAuth.signed_in_path(socket))}
-  end
+  def handle_event("save", %{"profile" => profile_params}, socket) do
 
-  def mount(_params, _session, socket) do
-    changeset = Accounts.change_user_email(%User{}, %{}, validate_unique: false)
-
-    socket = assign(socket, trigger_submit: false, check_errors: false)
-    {:ok, assign_form(socket, changeset), temporary_assigns: [form: nil]}
-  end
-
-  @impl true
-  def handle_event("save", %{"user" => user_params}, socket) do
-    case Accounts.register_user(user_params) do
-      {:ok, _user} ->
+    case Profiles.create_profile(profile_params) do
+      {:ok, _profile} ->
         {:noreply,
          socket
          |> put_flash(:info, "Account created successfully!")
-         |> assign(trigger_submit: true)}
+         |> push_navigate(to: "/login")}
 
-      {:error, %Ecto.Changeset{} = changeset} ->
+      {:error, changeset} ->
         {:noreply, assign_form(socket, changeset)}
     end
   end
 
-  def handle_event("validate", %{"user" => user_params}, socket) do
-    changeset = Accounts.change_user_email(%User{}, user_params, validate_unique: false)
-    {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
+  def handle_event("validate", %{"profile" => profile_params}, socket) do
+    changeset =
+      Profiles.change_registration(%Profile{}, profile_params)
+      |> Map.put(:action, :validate)
+    dbg(changeset)
+
+    {:noreply, assign_form(socket, changeset)}
   end
 
-  defp assign_form(socket, %Ecto.Changeset{} = changeset) do
-    form = to_form(changeset, as: "user")
-    assign(socket, form: form)
+  defp assign_form(socket, changeset) do
+    assign(socket, form: to_form(changeset))
   end
 end

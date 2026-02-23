@@ -1,0 +1,22 @@
+<div class="task-container">
+  <h1 class="text-xl font-bold"><%= @task.title %></h1>
+  <p><%= @task.description %></p>
+
+  <div class="mt-4">
+    <h2 class="text-lg font-semibold">Subtasks</h2>
+    
+    <ul class="list-disc pl-5">
+      <li :for={subtask <- @task.subtasks} class="mt-2">
+        <%= subtask.title %> 
+        
+        <.link href={"/subtasks/#{subtask.id}"} class="text-blue-500 ml-2">
+          View Details
+        </.link>
+      </li>
+    </ul>
+    
+    <p :if={Enum.empty?(@task.subtasks)} class="text-gray-500 italic">
+      No subtasks found for this task.
+    </p>
+  </div>
+</div>

@@ -9,7 +9,7 @@ defmodule Todo.Items.Item do
     field :is_liked, :boolean, default: false
     field :rating, :float, default: 0.0
 
-    belongs_to :user, Todo.Accounts.User
+    belongs_to :profiles, Todo.Profiles.Profile, foreign_key: :user_id
     many_to_many :categories, Todo.Items.Category, join_through: "items_categories", on_replace: :delete
     belongs_to :parent, Todo.Items.Item, foreign_key: :parent_id
     has_many :children, Todo.Items.Item, foreign_key: :parent_id
@@ -23,7 +23,7 @@ defmodule Todo.Items.Item do
     |> cast(attrs, [
       :title,
       :description,
-      :status,
+    :status,
       :is_liked,
       :rating,
       :user_id,

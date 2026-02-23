@@ -1,0 +1,40 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <div class="mx-auto max-w-sm space-y-4">
+    <div class="text-center">
+      <.header>
+        Log in
+        <:subtitle>
+          Don't have an account?
+          <.link navigate={~p"/register"} class="font-semibold text-brand hover:underline">
+            Sign up
+          </.link>
+        </:subtitle>
+      </.header>
+    </div>
+
+    <.form
+      :let={f}
+      for={@form}
+      id="login_form"
+      phx-submit="login"
+    >
+      <.input
+        field={f[:email]}
+        type="email"
+        label="Email"
+        required
+      />
+
+      <.input
+        field={f[:password]}
+        type="password"
+        label="Password"
+        required
+      />
+
+      <.button class="btn btn-primary w-full">
+        Log in
+      </.button>
+    </.form>
+  </div>
+</Layouts.app>

@@ -24,8 +24,6 @@ defmodule Todo.Accounts.User do
     |> validate_email(opts)
     |> validate_password(opts)
     |> validate_required([:username])
-    |> validate_length(:username, min: 3, max: 20)
-    |> unsafe_validate_unique(:username, Todo.Repo)
     |> unique_constraint(:username)
   end
 
@@ -53,11 +51,9 @@ defmodule Todo.Accounts.User do
       |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
         message: "must have the @ sign and no spaces"
       )
-      |> validate_length(:email, max: 160)
 
     if Keyword.get(opts, :validate_unique, true) do
       changeset
-      |> unsafe_validate_unique(:email, Todo.Repo)
       |> unique_constraint(:email)
       |> validate_email_changed()
     else
@@ -98,30 +94,29 @@ defmodule Todo.Accounts.User do
   defp validate_password(changeset, opts) do
     changeset
     |> validate_required([:password])
-    |> validate_length(:password, min: 12, max: 72)
     # Examples of additional password validation:
     # |> validate_format(:password, ~r/[a-z]/, message: "at least one lower case character")
     # |> validate_format(:password, ~r/[A-Z]/, message: "at least one upper case character")
     # |> validate_format(:password, ~r/[!?@#$%^&*_0-9]/, message: "at least one digit or punctuation character")
-    |> maybe_hash_password(opts)
+    # |> maybe_hash_password(opts)
   end
 
-  defp maybe_hash_password(changeset, opts) do
-    hash_password? = Keyword.get(opts, :hash_password, true)
-    password = get_change(changeset, :password)
+  # defp maybe_hash_password(changeset, opts) do
+  #   hash_password? = Keyword.get(opts, :hash_password, true)
+  #   password = get_change(changeset, :password)
 
-    if hash_password? && password && changeset.valid? do
-      changeset
-      # If using Bcrypt, then further validate it is at most 72 bytes long
-      |> validate_length(:password, max: 72, count: :bytes)
-      # Hashing could be done with `Ecto.Changeset.prepare_changes/2`, but that
-      # would keep the database transaction open longer and hurt performance.
-      |> put_change(:hashed_password, Bcrypt.hash_pwd_salt(password))
-      |> delete_change(:password)
-    else
-      changeset
-    end
-  end
+  #   if hash_password? && password && changeset.valid? do
+  #     changeset
+  #     # If using Bcrypt, then further validate it is at most 72 bytes long
+  #     |> validate_length(:password, max: 72, count: :bytes)
+  #     # Hashing could be done with `Ecto.Changeset.prepare_changes/2`, but that
+  #     # would keep the database transaction open longer and hurt performance.
+  #     |> put_change(:hashed_password, Bcrypt.hash_pwd_salt(password))
+  #     |> delete_change(:password)
+  #   else
+  #     changeset
+  #   end
+  # end
 
   @doc """
   Confirms the account by setting `confirmed_at`.
