@@ -23,7 +23,7 @@ defmodule Todo.Items.Item do
     |> cast(attrs, [
       :title,
       :description,
-    :status,
+      :status,
       :is_liked,
       :rating,
       :user_id,

@@ -117,7 +117,7 @@ defmodule Todo.Items do
   categories = Repo.all(from c in Todo.Items.Category, where: c.id in ^category_ids)
 
   %Item{}
-  |> Item.changeset(attrs, categories) # Pass the structs here
+  |> Item.changeset(attrs, categories)
   |> Repo.insert()
 end
 

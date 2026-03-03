@@ -5,7 +5,7 @@ defmodule Todo.Items.Category do
   schema "categories" do
     field :title, :string
     field :color, :string
-    belongs_to :user, Todo.Accounts.User
+    belongs_to :user, Todo.Profiles.Profile, foreign_key: :user_id
     has_many :items, Todo.Items.Item
 
     timestamps(type: :utc_datetime)
